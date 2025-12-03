@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tabela Periodike Interactive</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* Password Login Screen */
+  #loginScreen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    transition: opacity 0.5s ease;
+  }
+
+  #loginScreen.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .login-container {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    text-align: center;
+    max-width: 400px;
+    width: 90%;
+    animation: slideIn 0.5s ease;
+  }
+
+  @keyframes slideIn {
+    from {
+      transform: translateY(-50px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  .login-container h1 {
+    color: #667eea;
+    margin-bottom: 10px;
+    font-size: 28px;
+  }
+
+  .login-container p {
+    color: #666;
+    margin-bottom: 30px;
+    font-size: 14px;
+  }
+
+  .login-container input {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    font-size: 16px;
+    transition: border-color 0.3s;
+  }
+
+  .login-container input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+
+  .login-container button {
+    width: 100%;
+    padding: 15px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .login-container button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+  }
+
+  .login-container button:active {
+    transform: translateY(0);
+  }
+
+  .error-message {
+    color: #e74c3c;
+    margin-top: 10px;
+    font-size: 14px;
+    min-height: 20px;
+  }
+
+  /* Main Content */
+  #mainContent {
+    max-width: 1400px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+    display: none;
+  }
+
+  #mainContent.visible {
+    display: block;
+    animation: fadeIn 0.5s ease;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  h2 {
+    text-align: center;
+    color: #333;
+    font-size: 32px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .table-wrapper {
+    max-height: 600px;
+    overflow-y: auto;
+    margin-top: 20px;
+    background-color: white;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    border: 1px solid #e0e0e0;
+  }
+
+  .table-wrapper::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+  }
+
+  .table-wrapper::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(135deg, #5568d3 0%, #653a8f 100%);
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    background-color: white;
+  }
+
+  thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  th, td {
+    border: 1px solid #e0e0e0;
+    padding: 12px;
+    text-align: center;
+    font-size: 14px;
+  }
+
+  th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  tr:nth-child(even) {
+    background-color: #f8f9fa;
+  }
+
+  tr:hover {
+    background-color: #e8e9ff;
+    transform: scale(1.01);
+    transition: all 0.2s ease;
+  }
+
+  button {
+    padding: 8px 16px;
+    margin: 2px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-weight: 600;
+    box-shadow: 0 2px 5px rgba(102, 126, 234, 0.3);
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(102, 126, 234, 0.4);
+  }
+
+  button:active {
+    transform: translateY(0);
+  }
+
+  #canvasContainer {
+    margin-top: 30px;
+    text-align: center;
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    border: 2px solid #e0e0e0;
+  }
+
+  /* Chatbot Styles */
+  .chatbot-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 400px;
+    max-height: 600px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    display: none;
+    flex-direction: column;
+    z-index: 1000;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .chatbot-container.minimized {
+    height: 60px;
+    max-height: 60px;
+  }
+
+  .chatbot-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .chatbot-header h3 {
+    margin: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .chatbot-toggle {
+    background: rgba(255, 255, 255, 0.2);
+    border: none;
+    color: white;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.3s;
+  }
+
+  .chatbot-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+  }
+
+  .chatbot-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f8f9fa;
+    max-height: 450px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .chatbot-container.minimized .chatbot-messages {
+    display: none;
+  }
+
+  .chatbot-messages::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .chatbot-messages::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+
+  .chatbot-messages::-webkit-scrollbar-thumb {
+    background: #667eea;
+    border-radius: 3px;
+  }
+
+  .message {
+    display: flex;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+  }
+
+  .message.user {
+    flex-direction: row-reverse;
+  }
+
+  .message-avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .message.user .message-avatar {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .message.bot .message-avatar {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+  }
+
+  .message-content {
+    max-width: 75%;
+    padding: 12px 16px;
+    border-radius: 18px;
+    word-wrap: break-word;
+    line-height: 1.4;
+  }
+
+  .message.user .message-content {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.bot .message-content {
+    background: white;
+    color: #333;
+    border: 1px solid #e0e0e0;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  }
+
+  .chatbot-input-container {
+    padding: 15px;
+    background: white;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    gap: 10px;
+  }
+
+  .chatbot-container.minimized .chatbot-input-container {
+    display: none;
+  }
+
+  .chatbot-input {
+    flex: 1;
+    padding: 12px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 25px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .chatbot-input:focus {
+    border-color: #667eea;
+  }
+
+  .chatbot-send {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .chatbot-send:hover {
+    transform: scale(1.1);
+    box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+  }
+
+  .chatbot-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: scale(1);
+  }
+
+  .typing-indicator {
+    display: flex;
+    gap: 5px;
+    padding: 12px 16px;
+    background: white;
+    border-radius: 18px;
+    border: 1px solid #e0e0e0;
+    width: fit-content;
+  }
+
+  .typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background: #667eea;
+    border-radius: 50%;
+    animation: typing 1.4s infinite;
+  }
+
+  .typing-indicator span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+
+  .typing-indicator span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes typing {
+    0%, 60%, 100% {
+      transform: translateY(0);
+      opacity: 0.7;
+    }
+    30% {
+      transform: translateY(-10px);
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .chatbot-container {
+      width: calc(100% - 40px);
+      right: 20px;
+      left: 20px;
+      bottom: 20px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Password Login Screen -->
+<div id="loginScreen">
+  <div class="login-container">
+    <h1>🔐 Tabela Periodike</h1>
+    <p>Ju lutem shkruani fjalëkalimin për të vazhduar</p>
+    <input type="password" id="passwordInput" placeholder="Shkruani fjalëkalimin" autocomplete="off">
+    <button onclick="checkPassword()">Hyr</button>
+    <div class="error-message" id="errorMessage"></div>
+  </div>
+</div>
+
+<!-- Main Content (Hidden until password is correct) -->
+<div id="mainContent">
+  <h2>Tabela Periodike e Elementeve (Interactive)</h2>
+
+  <div class="table-wrapper">
+    <table id="periodicTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Elementi</th>
+          <th>Simboli</th>
+          <th>Protonet</th>
+          <th>Neutronët (≈)</th>
+          <th>Masa Atomike</th>
+          <th>Info</th>
+        </tr>
+      </thead>
+      <tbody id="elementsBody">
+      </tbody>
+    </table>
+  </div>
+
+  <div id="canvasContainer"></div>
+</div>
+
+<!-- Chatbot -->
+<div class="chatbot-container" id="chatbotContainer">
+  <div class="chatbot-header" onclick="toggleChatbot()">
+    <h3>
+      <span>🤖</span>
+      <span>Asistent Kimik</span>
+    </h3>
+    <button class="chatbot-toggle" onclick="event.stopPropagation(); toggleChatbot()">−</button>
+  </div>
+  <div class="chatbot-messages" id="chatbotMessages">
+    <div class="message bot">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        Përshëndetje! Unë jam asistenti juaj kimik. Si mund t'ju ndihmoj me tabelën periodike ose elementet kimike?
+      </div>
+    </div>
+  </div>
+  <div class="chatbot-input-container">
+    <input type="text" class="chatbot-input" id="chatbotInput" placeholder="Shkruani pyetjen tuaj..." onkeypress="handleChatKeyPress(event)">
+    <button class="chatbot-send" id="chatbotSend" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script>
+// Password Protection
+const CORRECT_PASSWORD = "Denisi2013";
+
+function checkPassword() {
+  const passwordInput = document.getElementById('passwordInput');
+  const errorMessage = document.getElementById('errorMessage');
+  const loginScreen = document.getElementById('loginScreen');
+  const mainContent = document.getElementById('mainContent');
+  
+  if (passwordInput.value === CORRECT_PASSWORD) {
+    // Correct password - hide login, show content
+    loginScreen.classList.add('hidden');
+    setTimeout(() => {
+      loginScreen.style.display = 'none';
+      mainContent.classList.add('visible');
+      // Show chatbot after login
+      const chatbot = document.getElementById('chatbotContainer');
+      if (chatbot) chatbot.style.display = 'flex';
+    }, 500);
+    // Generate table after login
+    generateTable();
+  } else {
+    // Wrong password - show error
+    errorMessage.textContent = 'Fjalëkalimi është i gabuar! Ju lutem provoni përsëri.';
+    passwordInput.value = '';
+    passwordInput.focus();
+    // Shake animation
+    loginScreen.style.animation = 'shake 0.5s';
+    setTimeout(() => {
+      loginScreen.style.animation = '';
+    }, 500);
+  }
+}
+
+// Allow Enter key to submit password
+document.addEventListener('DOMContentLoaded', function() {
+  const passwordInput = document.getElementById('passwordInput');
+  if (passwordInput) {
+    passwordInput.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        checkPassword();
+      }
+    });
+    passwordInput.focus();
+  }
+});
+
+// Add shake animation
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+`;
+document.head.appendChild(style);
+
+// OpenAI Chatbot Integration
+const OPENAI_API_KEY = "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";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+
+let isChatbotMinimized = false;
+
+function toggleChatbot() {
+  const container = document.getElementById('chatbotContainer');
+  const toggleBtn = container.querySelector('.chatbot-toggle');
+  isChatbotMinimized = !isChatbotMinimized;
+  
+  if (isChatbotMinimized) {
+    container.classList.add('minimized');
+    toggleBtn.textContent = '+';
+  } else {
+    container.classList.remove('minimized');
+    toggleBtn.textContent = '−';
+  }
+}
+
+function handleChatKeyPress(event) {
+  if (event.key === 'Enter' && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatbotInput');
+  const sendBtn = document.getElementById('chatbotSend');
+  const messagesContainer = document.getElementById('chatbotMessages');
+  const userMessage = input.value.trim();
+
+  if (!userMessage) return;
+
+  // Disable input and button
+  input.disabled = true;
+  sendBtn.disabled = true;
+
+  // Add user message
+  addMessage(userMessage, 'user');
+  input.value = '';
+
+  // Show typing indicator
+  const typingIndicator = document.createElement('div');
+  typingIndicator.className = 'message bot';
+  typingIndicator.id = 'typingIndicator';
+  typingIndicator.innerHTML = `
+    <div class="message-avatar">🤖</div>
+    <div class="message-content">
+      <div class="typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  `;
+  messagesContainer.appendChild(typingIndicator);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+  try {
+    const response = await fetch(OPENAI_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-3.5-turbo',
+        messages: [
+          {
+            role: 'system',
+            content: 'Ti je një asistent kimik i specializuar që ndihmon me tabelën periodike dhe elementet kimike. Përgjigju në shqip dhe jep informacione të sakta dhe të detajuara për elementet kimike.'
+          },
+          {
+            role: 'user',
+            content: userMessage
+          }
+        ],
+        temperature: 0.7,
+        max_tokens: 500
+      })
+    });
+
+    // Remove typing indicator
+    const typingEl = document.getElementById('typingIndicator');
+    if (typingEl) typingEl.remove();
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const botMessage = data.choices[0].message.content;
+    addMessage(botMessage, 'bot');
+
+  } catch (error) {
+    console.error('Error:', error);
+    
+    // Remove typing indicator
+    const typingEl = document.getElementById('typingIndicator');
+    if (typingEl) typingEl.remove();
+
+    // Show error message
+    addMessage('Më vjen keq, ka ndodhur një gabim. Ju lutem provoni përsëri më vonë.', 'bot');
+  } finally {
+    // Re-enable input and button
+    input.disabled = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+function addMessage(text, type) {
+  const messagesContainer = document.getElementById('chatbotMessages');
+  const messageDiv = document.createElement('div');
+  messageDiv.className = `message ${type}`;
+  
+  const avatar = type === 'user' ? '👤' : '🤖';
+  
+  messageDiv.innerHTML = `
+    <div class="message-avatar">${avatar}</div>
+    <div class="message-content">${formatMessage(text)}</div>
+  `;
+  
+  messagesContainer.appendChild(messageDiv);
+  messagesContainer.scrollTop = messagesContainer.scrollHeight;
+}
+
+function formatMessage(text) {
+  // Simple formatting - escape HTML and preserve line breaks
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br>');
+}
+
+// Të gjitha 103 elementet
+const elements = [
+  [1, "Hidrogjen", "H", 1, 0, 1.008], [2, "Heli", "He", 2, 2, 4.0026], [3, "Litium", "Li", 3, 4, 6.94],
+  [4, "Berilium", "Be", 4, 5, 9.012], [5, "Bor", "B", 5, 6, 10.81], [6, "Karbon", "C", 6, 6, 12.011],
+  [7, "Azot", "N", 7, 7, 14.007], [8, "Oksigjen", "O", 8, 8, 15.999], [9, "Fluor", "F", 9, 10, 18.998],
+  [10, "Neon", "Ne", 10, 10, 20.180], [11, "Natrium", "Na", 11, 12, 22.990], [12, "Magnesium", "Mg", 12, 12, 24.305],
+  [13, "Alumin", "Al", 13, 14, 26.982], [14, "Silicium", "Si", 14, 14, 28.085], [15, "Fosfor", "P", 15, 16, 30.974],
+  [16, "Squfur", "S", 16, 16, 32.06], [17, "Klor", "Cl", 17, 18, 35.45], [18, "Argon", "Ar", 18, 22, 39.948],
+  [19, "Kalium", "K", 19, 20, 39.098], [20, "Kalcium", "Ca", 20, 20, 40.078], [21, "Skandium", "Sc", 21, 24, 44.956],
+  [22, "Titan", "Ti", 22, 26, 47.867], [23, "Vanadium", "V", 23, 28, 50.942], [24, "Krom", "Cr", 24, 28, 51.996],
+  [25, "Mangan", "Mn", 25, 30, 54.938], [26, "Hekur", "Fe", 26, 30, 55.845], [27, "Kobalt", "Co", 27, 32, 58.933],
+  [28, "Nikel", "Ni", 28, 31, 58.693], [29, "Bakër", "Cu", 29, 35, 63.546], [30, "Zink", "Zn", 30, 35, 65.38],
+  [31, "Galium", "Ga", 31, 39, 69.723], [32, "Germanium", "Ge", 32, 41, 72.630], [33, "Arsenik", "As", 33, 42, 74.922],
+  [34, "Selen", "Se", 34, 45, 78.971], [35, "Brom", "Br", 35, 45, 79.904], [36, "Kripton", "Kr", 36, 48, 83.798],
+  [37, "Rubidium", "Rb", 37, 48, 85.468], [38, "Stroncium", "Sr", 38, 50, 87.62], [39, "Itrium", "Y", 39, 50, 88.906],
+  [40, "Zirkonium", "Zr", 40, 51, 91.224], [41, "Niob", "Nb", 41, 52, 92.906], [42, "Molibden", "Mo", 42, 54, 95.95],
+  [43, "Teknecium", "Tc", 43, 55, 98], [44, "Rutenium", "Ru", 44, 57, 101.07], [45, "Rodium", "Rh", 45, 58, 102.91],
+  [46, "Paladium", "Pd", 46, 60, 106.42], [47, "Argjend", "Ag", 47, 61, 107.87], [48, "Kadmium", "Cd", 48, 64, 112.41],
+  [49, "Indium", "In", 49, 66, 114.82], [50, "Kallaj", "Sn", 50, 69, 118.71], [51, "Antimon", "Sb", 51, 71, 121.76],
+  [52, "Tellur", "Te", 52, 76, 127.60], [53, "Jod", "I", 53, 74, 126.90], [54, "Ksenon", "Xe", 54, 77, 131.29],
+  [55, "Cezium", "Cs", 55, 78, 132.91], [56, "Barium", "Ba", 56, 81, 137.33], [57, "Lantanium", "La", 57, 82, 138.91],
+  [58, "Cerium", "Ce", 58, 82, 140.12], [59, "Praseodimium", "Pr", 59, 82, 140.91], [60, "Neodimium", "Nd", 60, 84, 144.24],
+  [61, "Prometium", "Pm", 61, 84, 145], [62, "Samarium", "Sm", 62, 88, 150.36], [63, "Europium", "Eu", 63, 89, 151.96],
+  [64, "Gadolinium", "Gd", 64, 93, 157.25], [65, "Terbium", "Tb", 65, 94, 158.93], [66, "Disprosium", "Dy", 66, 97, 162.50],
+  [67, "Holmium", "Ho", 67, 98, 164.93], [68, "Erbium", "Er", 68, 99, 167.26], [69, "Tulium", "Tm", 69, 100, 168.93],
+  [70, "Iterbium", "Yb", 70, 103, 173.05], [71, "Lutecium", "Lu", 71, 104, 174.97], [72, "Hafnium", "Hf", 72, 106, 178.49],
+  [73, "Tantalum", "Ta", 73, 108, 180.95], [74, "Wolfram", "W", 74, 110, 183.84], [75, "Renium", "Re", 75, 111, 186.21],
+  [76, "Osmium", "Os", 76, 114, 190.23], [77, "Iridium", "Ir", 77, 115, 192.22], [78, "Platinum", "Pt", 78, 117, 195.08],
+  [79, "Ari", "Au", 79, 118, 196.97], [80, "Merkur", "Hg", 80, 121, 200.59], [81, "Talium", "Tl", 81, 123, 204.38],
+  [82, "Plumb", "Pb", 82, 126, 207.2], [83, "Bismut", "Bi", 83, 126, 208.98], [84, "Polonium", "Po", 84, 125, 209],
+  [85, "Astatine", "At", 85, 125, 210], [86, "Radon", "Rn", 86, 136, 222], [87, "Francium", "Fr", 87, 136, 223],
+  [88, "Radium", "Ra", 88, 138, 226], [89, "Aktinium", "Ac", 89, 138, 227], [90, "Torium", "Th", 90, 142, 232.04],
+  [91, "Protaktinium", "Pa", 91, 140, 231.04], [92, "Uranium", "U", 92, 146, 238.03], [93, "Neptunium", "Np", 93, 144, 237],
+  [94, "Plutonium", "Pu", 94, 150, 244], [95, "Amerikium", "Am", 95, 148, 243], [96, "Kurium", "Cm", 96, 151, 247],
+  [97, "Berkelium", "Bk", 97, 150, 247], [98, "Kalifornium", "Cf", 98, 153, 251], [99, "Ajnshctainium", "Es", 99, 153, 252],
+  [100, "Fermium", "Fm", 100, 157, 257], [101, "Mendelevium", "Md", 101, 157, 258], [102, "Nobelium", "No", 102, 157, 259],
+  [103, "Lawrencium", "Lr", 103, 159, 262]
+];
+
+// Gjenero tabelën
+function generateTable() {
+  const tbody = document.getElementById('elementsBody');
+  elements.forEach(([num, name, symbol, protons, neutrons, mass]) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${num}</td>
+      <td>${name}</td>
+      <td>${symbol}</td>
+      <td>${protons}</td>
+      <td>${neutrons}</td>
+      <td>${mass}</td>
+      <td><button onclick="showAtom(${protons},${neutrons},'${name}')">Shiko</button></td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+let canvas;
+
+function showAtom(protons, neutrons, elementName = '') {
+  // Fshi canvas-in ekzistues
+  if (canvas) canvas.remove();
+  
+  // Scroll to visualization
+  document.getElementById('canvasContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  
+  canvas = new p5((p) => {
+    p.setup = function() {
+      const container = document.getElementById('canvasContainer');
+      p.createCanvas(600, 600).parent(container);
+      p.background(245);
+      
+      const centerX = 300;
+      const centerY = 300;
+      
+      // Rrathet (shells) e elektronëve - sipas rregullit të Aufbau
+      const shells = [];
+      let remaining = protons;
+      const shellLimits = [2, 8, 18, 32, 50, 72, 98];
+      
+      for (let i = 0; i < shellLimits.length && remaining > 0; i++) {
+        const count = Math.min(shellLimits[i], remaining);
+        shells.push(count);
+        remaining -= count;
+      }
+
+      // Vizato rrathet e elektronëve si rrath koncentrik
+      let radius = 50;
+      const shellColors = [
+        [100, 150, 255],  // Blu e hapur për shell 1
+        [50, 200, 255],   // Blu për shell 2
+        [0, 150, 200],    // Blu e errët për shell 3
+        [100, 100, 255],  // Vjollcë për shell 4
+        [150, 100, 255],  // Vjollcë e hapur për shell 5
+        [200, 100, 255],  // Rozë për shell 6
+        [255, 100, 200]   // Rozë e hapur për shell 7
+      ];
+      
+      for (let i = 0; i < shells.length; i++) {
+        // Vizato rrethin e shell-it
+        p.noFill();
+        p.stroke(150);
+        p.strokeWeight(2);
+        p.ellipse(centerX, centerY, radius * 2, radius * 2);
+        
+        // Vizato elektronet në rrath si pika
+        const electronsInShell = shells[i];
+        if (electronsInShell > 0) {
+          const angleStep = (2 * Math.PI) / electronsInShell;
+          const color = shellColors[i % shellColors.length];
+          
+          p.fill(color[0], color[1], color[2]);
+          p.noStroke();
+          
+          for (let j = 0; j < electronsInShell; j++) {
+            const angle = j * angleStep;
+            const x = centerX + radius * Math.cos(angle);
+            const y = centerY + radius * Math.sin(angle);
+            p.ellipse(x, y, 10, 10);
+          }
+        }
+        
+        radius += 45;
+      }
+
+      // Vizato bërthamën në qendër si rreth i madh
+      const totalNucleons = protons + neutrons;
+      const nucleusRadius = Math.max(20, Math.min(40, Math.sqrt(totalNucleons) * 2.5));
+      
+      // Rreth i madh për bërthamën
+      p.fill(200, 50, 50, 180);
+      p.stroke(150, 0, 0);
+      p.strokeWeight(2);
+      p.ellipse(centerX, centerY, nucleusRadius * 2, nucleusRadius * 2);
+      
+      // Vizato protonet dhe neutronët brenda bërthamës
+      p.noStroke();
+      const nucleonSize = Math.max(4, Math.min(6, 60 / Math.sqrt(totalNucleons)));
+      const spacing = nucleonSize * 1.2;
+      const rows = Math.ceil(Math.sqrt(totalNucleons));
+      
+      let nucleonIndex = 0;
+      for (let row = 0; row < rows && nucleonIndex < totalNucleons; row++) {
+        const colsInRow = Math.min(rows, totalNucleons - nucleonIndex);
+        const startX = centerX - (colsInRow - 1) * spacing / 2;
+        
+        for (let col = 0; col < colsInRow && nucleonIndex < totalNucleons; col++) {
+          const x = startX + col * spacing;
+          const y = centerY - (rows - 1) * spacing / 2 + row * spacing;
+          
+          // Kontrollo nëse është brenda rrethit të bërthamës
+          const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+          if (dist < nucleusRadius - nucleonSize) {
+            if (nucleonIndex < protons) {
+              p.fill(255, 80, 80); // Kuq për protonet
+            } else {
+              p.fill(80, 80, 255); // Blu për neutronët
+            }
+            p.ellipse(x, y, nucleonSize, nucleonSize);
+          }
+          nucleonIndex++;
+        }
+      }
+
+      // Tekst informativ
+      p.fill(0);
+      p.textAlign(p.CENTER, p.TOP);
+      p.textSize(20);
+      p.textStyle(p.BOLD);
+      const title = elementName ? `${elementName} (${protons} protone, ${neutrons} neutrone)` : `Element me ${protons} protone dhe ${neutrons} neutrone`;
+      p.text(title, centerX, 20);
+      
+      p.textSize(14);
+      p.textStyle(p.NORMAL);
+      p.text(`Elektronet: ${protons}`, centerX, 50);
+      p.text(`Bërthama: ${protons} protone (kuq) + ${neutrons} neutrone (blu)`, centerX, 70);
+      
+      // Legjendë
+      p.textSize(12);
+      p.fill(255, 80, 80);
+      p.ellipse(50, 550, 12, 12);
+      p.fill(0);
+      p.textAlign(p.LEFT);
+      p.text("Protonet", 65, 545);
+      
+      p.fill(80, 80, 255);
+      p.ellipse(150, 550, 12, 12);
+      p.fill(0);
+      p.text("Neutronët", 165, 545);
+      
+      p.fill(100, 150, 255);
+      p.ellipse(250, 550, 12, 12);
+      p.fill(0);
+      p.text("Elektronet", 265, 545);
+    }
+  });
+}
+
+// Table will be generated after successful login
+</script>
+
+</body>
+</html>
